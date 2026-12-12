@@ -1,5 +1,5 @@
 // Wraps the signed-in part of the app: shows the header, or sends visitors to /login.
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth-context";
 
 export function RequireAuth() {
@@ -18,8 +18,22 @@ export function RequireAuth() {
   return (
     <>
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <span className="font-display text-lg">Job Hunt</span>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+          <nav aria-label="Main" className="flex items-center gap-1 text-sm">
+            <span className="mr-4 font-display text-lg">Job Hunt</span>
+            {[
+              ["/dashboard", "Today"],
+              ["/applications", "Applications"],
+            ].map(([to, label]) => (
+              // NavLink knows which page is open, so the current tab is highlighted.
+              <NavLink key={to} to={to}
+                className={({ isActive }) =>
+                  `rounded-sm px-3 py-1.5 ${isActive ? "bg-accent-tint text-accent" : "text-ink-muted hover:text-ink"}`
+                }>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
           <div className="flex items-center gap-4 text-sm">
             <span className="text-ink-muted">{user?.email}</span>
             <button onClick={logout} className="font-medium text-accent hover:underline">

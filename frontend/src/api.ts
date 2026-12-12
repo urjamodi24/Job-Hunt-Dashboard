@@ -199,7 +199,30 @@ export const api = {
     request<Application>(`/applications/${id}/transitions`, json("POST", { to_status, reason })),
   addRound: (id: number, data: { kind: string; scheduled_at?: string | null }) =>
     request<Round>(`/applications/${id}/rounds`, json("POST", data)),
+  // "Follow up" button: remind me again in 7 days.
+  followUp: (id: number) =>
+    request<Application>(`/applications/${id}/follow-up`, { method: "POST" }),
+  dashboard: (range: DashboardRange) => request<Dashboard>(`/dashboard?range=${range}`),
 };
+
+export const RANGES = ["7d", "30d", "90d"] as const;
+export type DashboardRange = (typeof RANGES)[number];
+
+export interface Dashboard {
+  range: DashboardRange;
+  start: string;
+  today: string;
+  total: number;
+  kpis: { applied: number; interviews: number; offers: number; response_rate: number | null };
+  by_status: { status: Status; count: number }[];
+  by_platform: { platform: Platform; count: number }[]; // not shown in the UI yet
+  series: { bucket: "day" | "week"; points: { start: string; count: number }[] };
+  follow_ups: {
+    total: number;
+    items: { id: number; company: string; role: string; status: Status; days_waiting: number }[];
+  };
+  summary: string;
+}
 
 // The API stores UTC without a "Z"; add it so the browser converts to local time.
 export function formatDate(iso: string | null, withTime = false): string {

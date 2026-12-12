@@ -23,5 +23,5 @@ export function useAuth(): AuthState {
 // Only follow ?next= if it's a path on this site. "//evil.com" or "https://evil.com"
 // would turn the login page into an open redirect that phishing links could abuse.
 export function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/applications";
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 }

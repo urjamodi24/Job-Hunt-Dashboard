@@ -62,11 +62,11 @@ No deploy in this step.
 
 ## Step 3: GET /dashboard + follow-up reminders
 
-- [ ] `seed.py` with Faker generating [__k] applications
-- [ ] One endpoint, four aggregate queries (by status, by platform, date range, follow-ups), max 4 queries enforced by a test
-- [ ] Composite indexes `(user_id, status)` and `(user_id, applied_date)`; `EXPLAIN ANALYZE` before and after saved in `docs/perf/`
+- [x] `seed.py` with Faker generating [10k] applications
+- [x] One endpoint, four aggregate queries (by status, by platform, date range, follow-ups), max 4 queries enforced by a test
+- [x] Composite indexes `(user_id, status)` and `(user_id, applied_date)`; `EXPLAIN ANALYZE` before and after saved in `docs/perf/`
 - [ ] Follow-up reminder: a scheduled job flags `applied` rows with no update in 7 days; `ghosted` is computed, not set by hand
-- [ ] Applications-by-status chart (Recharts) and follow-ups card
+- [x] Applications-by-status chart (Recharts) and follow-ups card
 - [ ] DEPLOY
 
 ## Step 4: Chrome extension with offline-safe saves

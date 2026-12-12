@@ -11,3 +11,8 @@ export const STATUS_LABEL: Record<Status, string> = {
   withdrawn: "Withdrawn",
   not_applied: "Not applied",
 };
+
+// Which colour set from design-tokens.css a status uses.
+// not_applied and withdrawn share the grey "closed" colours.
+export const statusTone = (s: Status) =>
+  s === "not_applied" || s === "withdrawn" ? "closed" : s;

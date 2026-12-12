@@ -1,11 +1,8 @@
 import type { Status } from "../api";
-import { STATUS_LABEL } from "../labels";
-
-// not_applied and withdrawn share the grey "closed" colours.
-const tone = (s: Status) => (s === "not_applied" || s === "withdrawn" ? "closed" : s);
+import { STATUS_LABEL, statusTone } from "../labels";
 
 export function StatusPill({ status }: { status: Status }) {
-  const t = tone(status);
+  const t = statusTone(status);
   return (
     <span
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
