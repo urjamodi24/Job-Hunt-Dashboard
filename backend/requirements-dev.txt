@@ -1,0 +1,7 @@
+# Tools for tests and linting only; never installed in the production image.
+-r requirements.txt
+pytest
+pytest-asyncio
+pytest-cov
+httpx
+ruff

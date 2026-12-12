@@ -1,0 +1,12 @@
+# Secrets: only .env.example is committed.
+.env
+.env.local
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+# Node / Vite
+node_modules/
+dist/

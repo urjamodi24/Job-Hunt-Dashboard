@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+sqlalchemy[asyncio]
+aiomysql
+# MySQL 8's default login method (caching_sha2_password) needs this for non-SSL connections.
+cryptography
+alembic
