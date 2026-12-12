@@ -71,15 +71,15 @@ No deploy in this step.
 
 ## Step 4: Chrome extension with offline-safe saves
 
-- [ ] Manifest V3 extension; popup with login, "Logged in as", today's count, open dashboard
+- [ ] Manifest V3 extension; popup with login, "Logged in as", today's count, open dashboard (built in `extension/`; needs a manual check in Chrome)
 - [ ] Tokens: refresh token in `chrome.storage.local`, access token in `chrome.storage.session`
 - [ ] LinkedIn Easy Apply detection from the page DOM only, selectors in a config file per site
 - [ ] One-click "Add this job" manual button as a fallback
 - [ ] Outbox in `chrome.storage.local`: a UUID per save, drained by `chrome.alarms` with exponential backoff + jitter, dead-letter after 10 tries
-- [ ] Server: `Idempotency-Key` header and `idempotency_keys` table written in the same transaction as the insert; same key replays the stored response
-- [ ] Unique `(user_id, platform, job_id)`; duplicate returns 409 with the existing id; URLs normalised
-- [ ] Tests: retry with the same key returns the same row; two concurrent retries create 1 row
-- [ ] Chaos test with injected failures: [__] saves, [0] duplicates, [0] lost
+- [x] Server: `Idempotency-Key` header and `idempotency_keys` table written in the same transaction as the insert; same key replays the stored response
+- [x] Unique `(user_id, platform, job_id)`; a duplicate from the extension returns 200 with the existing application (never an error for the user); URLs normalised
+- [x] Tests: retry with the same key returns the same row; two concurrent retries create 1 row
+- [x] Chaos test with injected failures: [220] saves, [0] duplicates, [0] lost (3 local runs, see docs/perf/chaos-outbox.md)
 - [ ] Then Naukri: a second selector config file
 - [ ] DEPLOY the API; load the extension unpacked
 

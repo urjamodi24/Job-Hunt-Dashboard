@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <strong>Job Hunt</strong>
+    <span id="who" class="muted"></span>
+    <button id="gear" class="icon" title="Settings" aria-label="Settings">⚙</button>
+  </header>
+
+  <!-- Exactly one of these sections is shown at a time (popup.js sets `hidden`). -->
+  <section id="v-signed-out" hidden>
+    <h1>Sign in</h1>
+    <p class="muted">Use the same account as the dashboard.</p>
+    <form id="login">
+      <label>Email <input name="email" type="email" autocomplete="username" required /></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+      <p id="login-error" class="error" role="alert"></p>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="v-job" hidden>
+    <p class="chip" id="job-platform"></p>
+    <h1 id="job-role"></h1>
+    <p id="job-company" class="muted"></p>
+    <button id="save" class="primary">Save this job</button>
+    <button id="applied" class="secondary">I applied: save as applied</button>
+    <p class="muted small">Shortcut: Ctrl+Shift+S</p>
+  </section>
+
+  <section id="v-saved" hidden>
+    <p class="ok">✓ <span id="saved-text">Saved</span></p>
+    <h1 id="saved-role"></h1>
+    <p id="saved-company" class="muted"></p>
+    <a id="saved-open" class="secondary" target="_blank">Open in dashboard</a>
+  </section>
+
+  <section id="v-queued" hidden>
+    <p class="warn">Saved on this computer</p>
+    <p>You seem to be offline, or the API isn't answering. The save is kept and retried
+      automatically: after 30 s, 1 min, 2 min, 5 min, then every 15 min.</p>
+  </section>
+
+  <section id="v-no-job" hidden>
+    <h1>No job on this page</h1>
+    <p class="muted">Open a job on LinkedIn or Naukri to save it.</p>
+  </section>
+
+  <section id="v-settings" hidden>
+    <h1>Settings</h1>
+    <form id="settings">
+      <label>API URL <input name="apiBase" type="url" required /></label>
+      <label>Dashboard URL <input name="appUrl" type="url" required /></label>
+      <button class="primary" type="submit">Save settings</button>
+      <button id="sign-out" class="secondary" type="button">Sign out</button>
+    </form>
+  </section>
+
+  <footer>
+    <p id="queue" class="small" hidden></p>
+    <p class="small"><span id="today">0</span> saved from this browser today ·
+      <a id="open-app" target="_blank">Open dashboard</a></p>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>
