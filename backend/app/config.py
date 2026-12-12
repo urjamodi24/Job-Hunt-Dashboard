@@ -1,4 +1,7 @@
 # Loads app settings from environment variables and the .env file.
+from typing import Literal
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +18,19 @@ class Settings(BaseSettings):
     app_env: str = "development"
     # Comma-separated list of browser origins allowed to call the API (the Vite dev server).
     cors_origins: str = "http://localhost:5173"
+
+    # --- Auth (Step 2) ---
+    # Required: signs access tokens. Anyone who knows it can forge a login, so it lives in .env.
+    jwt_secret: str = Field(min_length=32)
+    # Short-lived access token: a stolen one stops working within minutes.
+    access_token_minutes: int = 15
+    # Long-lived refresh token in an httpOnly cookie, rotated on every use.
+    refresh_token_days: int = 14
+    # Secure cookies only travel over HTTPS. False for http://localhost, True in production.
+    cookie_secure: bool = False
+    # "lax" works when the site and API share a domain (localhost). A frontend and API on
+    # different domains in production need "none" (which also requires cookie_secure=True).
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     @property
     def cors_origin_list(self) -> list[str]:

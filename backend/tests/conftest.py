@@ -17,6 +17,7 @@ from app.main import app
 
 TEST_URL = settings.test_database_url
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+PASSWORD = "correct horse battery"  # 10+ characters, as the API requires
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -35,7 +36,7 @@ async def sm() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     # NullPool: each test gets fresh connections on its own event loop.
     engine = create_async_engine(TEST_URL, poolclass=NullPool)
     async with engine.begin() as conn:
-        for table in ("interview_rounds", "status_changes", "applications"):
+        for table in ("refresh_tokens", "interview_rounds", "status_changes", "applications"):
             await conn.execute(text(f"DELETE FROM {table}"))
         await conn.execute(text("DELETE FROM users WHERE id <> 1"))  # keep the seeded user
     yield async_sessionmaker(engine, expire_on_commit=False)
@@ -43,7 +44,9 @@ async def sm() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
 
 
 @pytest.fixture
-async def client(sm: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncClient]:
+async def anon(sm: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncClient]:
+    """A client with no login: for testing the auth routes themselves."""
+
     async def test_session() -> AsyncIterator[AsyncSession]:
         async with sm() as session:
             yield session
@@ -54,3 +57,24 @@ async def client(sm: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncCli
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
     app.dependency_overrides.clear()
+
+
+async def signed_in(c: AsyncClient, email: str) -> AsyncClient:
+    """Register `email` and attach its access token to every request from `c`."""
+    res = await c.post("/api/v1/auth/register", json={"email": email, "password": PASSWORD})
+    assert res.status_code == 201, res.text
+    c.headers["Authorization"] = f"Bearer {res.json()['access_token']}"
+    return c
+
+
+@pytest.fixture
+async def client(anon: AsyncClient) -> AsyncClient:
+    """A signed-in client (user A). Most tests use this one."""
+    return await signed_in(anon, "a@test.dev")
+
+
+@pytest.fixture
+async def other_client(anon: AsyncClient) -> AsyncIterator[AsyncClient]:
+    """A second, separate signed-in user (user B). Depends on `anon` so the DB override is set."""
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield await signed_in(c, "b@test.dev")

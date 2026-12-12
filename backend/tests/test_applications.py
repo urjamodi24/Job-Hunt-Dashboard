@@ -6,7 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.models import Application, Status, StatusChange, User
+from app.models import Application, Status, StatusChange
 from app.services.transitions import ALLOWED
 
 API = "/api/v1/applications"
@@ -102,20 +102,26 @@ async def test_duplicate_job_id_is_409(client: AsyncClient) -> None:
 
 
 async def test_other_users_application_is_404(
-    client: AsyncClient, sm: async_sessionmaker[AsyncSession]
+    client: AsyncClient, other_client: AsyncClient
 ) -> None:
-    async with sm() as s:
-        s.add(User(id=2, email="other@local", password_hash="!"))
-        await s.flush()
-        other = Application(user_id=2, company="Secret", role="x")
-        s.add(other)
-        await s.commit()
+    # User A saves a job; user B (a real, separately signed-in account) tries to touch it.
+    mine = await create(client, company="Secret")
+    url = f"{API}/{mine['id']}"
 
-    url = f"{API}/{other.id}"
-    assert (await client.get(url)).status_code == 404
-    assert (await client.patch(url, json={"notes": "hi"})).status_code == 404
-    assert (await client.delete(url)).status_code == 404
-    assert (await client.get(API)).json()["total"] == 0  # not in our list either
+    assert (await other_client.get(url)).status_code == 404
+    assert (await other_client.patch(url, json={"notes": "hi"})).status_code == 404
+    res = await other_client.post(f"{url}/transitions", json={"to_status": "applied"})
+    assert res.status_code == 404
+    assert (await other_client.delete(url)).status_code == 404
+    assert (await other_client.get(API)).json()["total"] == 0  # not in B's list either
+
+    assert (await client.get(url)).status_code == 200  # still there for A, unchanged
+
+
+async def test_applications_need_login(anon: AsyncClient) -> None:
+    res = await anon.get(API)
+    assert res.status_code == 401
+    assert res.json()["error"]["code"] == "not_authenticated"
 
 
 # ---------- Transitions ----------

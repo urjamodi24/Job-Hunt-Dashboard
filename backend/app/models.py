@@ -2,7 +2,17 @@
 from datetime import UTC, date, datetime
 from enum import StrEnum
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import (
+    CHAR,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -38,11 +48,27 @@ def _enum(e: type[StrEnum], name: str) -> Enum:
 
 
 class User(Base):
-    # Minimal for now; Step 2 adds real login. Row id=1 is seeded by the migration.
+    # The first migration also seeded a demo row (id=1) with an unusable password;
+    # it can never log in. Real users come from POST /api/v1/auth/register.
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str] = mapped_column(String(255), unique=True)  # stored lowercased
+    password_hash: Mapped[str] = mapped_column(String(255))  # bcrypt, never the password
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class RefreshToken(Base):
+    # One row per refresh token ever issued. We store only its SHA-256 hash, so a leaked
+    # database can't be used to log in. Tokens from one login share a family_id, which lets
+    # us cut off the whole chain if an old (already rotated) token is ever reused.
+    __tablename__ = "refresh_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(CHAR(64), unique=True)
+    family_id: Mapped[str] = mapped_column(CHAR(36), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
