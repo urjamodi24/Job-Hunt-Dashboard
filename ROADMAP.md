@@ -85,11 +85,11 @@ No deploy in this step.
 
 ## Step 5: Observability, rate limits and load test
 
-- [ ] structlog JSON logs with request IDs (the extension sends its own `X-Request-ID`)
-- [ ] Sentry error tracking
-- [ ] `/metrics` with counters such as `extension_saves_total{result}`
-- [ ] Rate limits: `POST /applications` 60/min per user, return 429 + `Retry-After`; the extension honours it
-- [ ] k6 load test on `/dashboard` and `POST /applications`: p95 [__ ms] at [__] req/s
+- [x] structlog JSON logs with request IDs (the extension sends its own `X-Request-ID`)
+- [ ] Sentry error tracking (wired in; turns on when `SENTRY_DSN` is set, which needs a Sentry account)
+- [x] `/metrics` with counters such as `extension_saves_total{result}`
+- [x] Rate limits: `POST /applications` 60/min per user, return 429 + `Retry-After`; the extension honours it
+- [x] k6 load test (local laptop, Docker, 50 VUs): `/dashboard` p95 [1060 ms] at [36] req/s (fails the 500 ms goal); `POST /applications` p95 [377 ms] at [42] req/s. See docs/perf/k6-local.md
 - [ ] DEPLOY
 
 ## Step 6: Polish
