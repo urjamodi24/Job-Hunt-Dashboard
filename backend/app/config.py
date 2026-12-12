@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     # different domains in production need "none" (which also requires cookie_secure=True).
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
+    # --- Chaos testing (Step 4) ---
+    # Fraction (0 to 1) of extension saves that fail on purpose: half get a 503 before
+    # saving, half are saved and then answered with a 503 (a "lost response"). 0 = off.
+    # Only for the local chaos test (scripts/chaos_outbox.py); never set it in production.
+    fault_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

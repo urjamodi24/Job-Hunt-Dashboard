@@ -36,7 +36,13 @@ async def sm() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     # NullPool: each test gets fresh connections on its own event loop.
     engine = create_async_engine(TEST_URL, poolclass=NullPool)
     async with engine.begin() as conn:
-        for table in ("refresh_tokens", "interview_rounds", "status_changes", "applications"):
+        for table in (
+            "idempotency_keys",
+            "refresh_tokens",
+            "interview_rounds",
+            "status_changes",
+            "applications",
+        ):
             await conn.execute(text(f"DELETE FROM {table}"))
         await conn.execute(text("DELETE FROM users WHERE id <> 1"))  # keep the seeded user
     yield async_sessionmaker(engine, expire_on_commit=False)

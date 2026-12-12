@@ -9,6 +9,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -136,3 +137,20 @@ class InterviewRound(Base):
     kind: Mapped[str] = mapped_column(String(50))  # e.g. "phone", "technical", "hr"
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime)
     outcome: Mapped[str | None] = mapped_column(String(200))
+
+
+class IdempotencyKey(Base):
+    # One row per Idempotency-Key the extension sent. Written in the SAME transaction as the
+    # application it created, so "row saved" and "key remembered" can never disagree.
+    # A retry with the same key replays response_json instead of inserting again.
+    __tablename__ = "idempotency_keys"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    idem_key: Mapped[str] = mapped_column(CHAR(36), primary_key=True)  # a UUID
+    request_hash: Mapped[str] = mapped_column(CHAR(64))  # SHA-256 of the normalised body
+    response_json: Mapped[str] = mapped_column(Text)
+    status_code: Mapped[int] = mapped_column(Integer)
+    # Indexed so the 24-hour cleanup is a range delete, not a full scan.
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
