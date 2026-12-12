@@ -53,7 +53,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 # The title shows up in the auto-generated docs at /docs.
-app = FastAPI(title="Job Hunt Dashboard API", lifespan=lifespan)
+app = FastAPI(
+    title="Job Hunt Dashboard API",
+    version="0.5.0",
+    description=(
+        "Track job applications from a web app and a Chrome extension. "
+        'Every error has the shape `{"error": {"code", "message"}}`. '
+        "Sign in with `POST /api/v1/auth/login`, then send `Authorization: Bearer <token>`."
+    ),
+    openapi_tags=[
+        {"name": "auth", "description": "Register, log in, refresh (rotating cookie), log out"},
+        {"name": "applications", "description": "Job applications, status moves, interview rounds"},
+        {"name": "dashboard", "description": "Everything the Today page needs, in one call"},
+        {"name": "extension", "description": "Idempotent saves and token login for the extension"},
+        {"name": "health", "description": "Liveness and readiness probes"},
+    ],
+    lifespan=lifespan,
+)
 
 # Browsers block calls from another origin (localhost:5173 -> :8000) unless we allow it.
 app.add_middleware(

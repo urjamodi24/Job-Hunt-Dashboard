@@ -94,10 +94,10 @@ No deploy in this step.
 
 ## Step 6: Polish
 
-- [ ] `docker-compose.full.yml`: API + MySQL in one command (DB host is `db`, `depends_on: service_healthy`)
-- [ ] Architecture diagram: extension outbox -> API -> MySQL, with Sentry and metrics
-- [ ] README: CI and coverage badges, one-line pitch, live demo, highlights with measured numbers, reliability and performance sections, decisions, testing, run locally, screenshots at the bottom
-- [ ] OpenAPI polish: response models, examples, tags
+- [x] `docker-compose.full.yml`: API + MySQL in one command (DB host is `db`, `depends_on: service_healthy`)
+- [x] Architecture diagram: extension outbox -> API -> MySQL, with Sentry and metrics
+- [ ] README: CI and coverage badges, one-line pitch, live demo, highlights with measured numbers, reliability and performance sections, decisions, testing, run locally, screenshots at the bottom (written; still needs the live demo link, screenshots and a coverage badge)
+- [x] OpenAPI polish: response models, examples, tags
 - [ ] Final deploy check
 
 ## Step 7: Daily checklist with reminders

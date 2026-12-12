@@ -1,7 +1,7 @@
 # Shapes used only by the Chrome extension.
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models import Platform, Status
 from app.schemas.auth import TokenOut
@@ -9,6 +9,18 @@ from app.services.job_urls import normalise, platform_for
 
 
 class ExtensionSave(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "company": "Acme Technologies",
+                    "role": "Backend Engineer (Python)",
+                    "job_url": "https://www.linkedin.com/jobs/view/4012345678/?trackingId=abc",
+                    "status": "applied",
+                }
+            ]
+        }
+    )
     company: str = Field(min_length=1, max_length=200)
     role: str = Field(min_length=1, max_length=200)
     job_url: str = Field(min_length=1, max_length=2000)

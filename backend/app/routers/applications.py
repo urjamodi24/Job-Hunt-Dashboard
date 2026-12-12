@@ -23,10 +23,13 @@ from app.schemas.application import (
     RoundOut,
     TransitionIn,
 )
+from app.schemas.errors import AUTH_ERRORS, NOT_FOUND, RATE_LIMITED, err
 from app.services.dashboard import FOLLOW_UP_AFTER_DAYS
 from app.services.transitions import ALLOWED, apply_transition, record_change
 
-router = APIRouter(prefix="/applications", tags=["applications"])
+router = APIRouter(
+    prefix="/applications", tags=["applications"], responses={**AUTH_ERRORS, **NOT_FOUND}
+)
 
 
 async def _get_owned(
@@ -83,7 +86,15 @@ async def list_applications(
     return ApplicationPage(items=items, total=total or 0, page=page, size=size)
 
 
-@router.post("", response_model=ApplicationOut, status_code=201)
+@router.post(
+    "",
+    response_model=ApplicationOut,
+    status_code=201,
+    responses={
+        **RATE_LIMITED,
+        409: err("Same job already saved", "duplicate", "This job is already saved"),
+    },
+)
 @limiter.limit(SAVES_PER_USER, key_func=user_or_ip)
 async def create_application(
     request: Request,  # slowapi reads the caller from it
@@ -150,7 +161,17 @@ async def delete_application(
     return Response(status_code=204)
 
 
-@router.post("/{app_id}/transitions", response_model=ApplicationOut)
+@router.post(
+    "/{app_id}/transitions",
+    response_model=ApplicationOut,
+    responses={
+        409: err(
+            "Move not allowed from the current status",
+            "illegal_transition",
+            "Cannot move from saved to offer",
+        )
+    },
+)
 async def transition_application(
     app_id: int,
     body: TransitionIn,

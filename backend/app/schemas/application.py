@@ -9,6 +9,27 @@ from app.models import Platform, Status
 
 
 class ApplicationCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "company": "Razorpay",
+                    "role": "Backend Engineer",
+                    "platform": "linkedin",
+                    "job_id": "4012345678",
+                    "job_url": "https://www.linkedin.com/jobs/view/4012345678/",
+                    "status": "applied",
+                    "notes": "Referred by a college senior",
+                },
+                {
+                    "company": "Zerodha",
+                    "role": "SDE 1",
+                    "status": "saved",
+                    "not_applied_reason": "Waiting for my DSA prep to finish",
+                },
+            ]
+        }
+    )
     company: str = Field(min_length=1, max_length=200)
     role: str = Field(min_length=1, max_length=200)
     platform: Platform = Platform.OTHER
@@ -35,6 +56,14 @@ class ApplicationUpdate(BaseModel):
 
 
 class TransitionIn(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {"to_status": "interview"},
+                {"to_status": "not_applied", "reason": "Needs 5+ years of experience"},
+            ]
+        }
+    )
     to_status: Status
     reason: str | None = Field(default=None, max_length=500)
 

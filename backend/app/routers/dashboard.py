@@ -9,9 +9,10 @@ from app.db import get_session
 from app.deps import get_current_user_id
 from app.metrics import DASHBOARD_QUERY_SECONDS
 from app.schemas.dashboard import Dashboard
+from app.schemas.errors import AUTH_ERRORS
 from app.services.dashboard import build_dashboard
 
-router = APIRouter(tags=["dashboard"])
+router = APIRouter(tags=["dashboard"], responses=AUTH_ERRORS)
 
 
 @router.get("/dashboard", response_model=Dashboard)

@@ -16,6 +16,7 @@ from app.errors import ApiError
 from app.models import RefreshToken, User, utcnow
 from app.ratelimit import LOGINS_PER_IP, limiter
 from app.schemas.auth import Credentials, TokenOut, UserOut
+from app.schemas.errors import RATE_LIMITED, err
 from app.security import (
     create_access_token,
     hash_password,
@@ -25,6 +26,14 @@ from app.security import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+LOGIN_ERRORS = {
+    401: err(
+        "Wrong email or password (one message for both)",
+        "invalid_credentials",
+        "Email or password is wrong",
+    ),
+    **RATE_LIMITED,
+}
 
 COOKIE = "refresh_token"
 COOKIE_PATH = "/api/v1/auth"  # the browser sends the cookie only to auth routes
@@ -137,7 +146,16 @@ async def revoke_refresh_token(session: AsyncSession, raw: str | None) -> None:
         await session.commit()
 
 
-@router.post("/register", response_model=TokenOut, status_code=201)
+@router.post(
+    "/register",
+    response_model=TokenOut,
+    status_code=201,
+    responses={
+        409: err(
+            "Email already registered", "email_taken", "An account with this email already exists"
+        )
+    },
+)
 async def register(
     body: Credentials, response: Response, session: AsyncSession = Depends(get_session)
 ) -> TokenOut:
@@ -151,7 +169,7 @@ async def register(
     return await _issue_tokens(session, response, user)  # signed in straight away
 
 
-@router.post("/login", response_model=TokenOut)
+@router.post("/login", response_model=TokenOut, responses=LOGIN_ERRORS)
 @limiter.limit(LOGINS_PER_IP)
 async def login(
     request: Request,

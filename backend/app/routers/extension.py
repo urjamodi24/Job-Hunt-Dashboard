@@ -27,11 +27,12 @@ from app.routers.auth import (
 )
 from app.schemas.application import ApplicationOut
 from app.schemas.auth import Credentials
+from app.schemas.errors import AUTH_ERRORS, RATE_LIMITED, err
 from app.schemas.extension import ExtensionSave, ExtensionTokens, RefreshIn
 from app.services.idempotency import find_key, request_hash
 from app.services.transitions import apply_transition, record_change
 
-router = APIRouter(prefix="/extension", tags=["extension"])
+router = APIRouter(prefix="/extension", tags=["extension"], responses=AUTH_ERRORS)
 
 ATTEMPTS = 3  # a lost race is retried; by the 2nd try the winner's rows are visible
 
@@ -106,7 +107,13 @@ async def _save_once(
     "/applications",
     response_model=ApplicationOut,
     status_code=201,
-    responses={200: {"description": "Already saved: the existing application"}},
+    responses={
+        200: {"model": ApplicationOut, "description": "Already saved: the existing application"},
+        400: err(
+            "Idempotency-Key is not a UUID", "bad_idempotency_key", "Idempotency-Key must be a UUID"
+        ),
+        **RATE_LIMITED,
+    },
 )
 @limiter.limit(SAVES_PER_USER, key_func=user_or_ip)
 async def save_from_extension(

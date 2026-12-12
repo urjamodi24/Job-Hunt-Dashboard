@@ -4,6 +4,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Credentials(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"email": "you@example.com", "password": "a long passphrase"}]
+        }
+    )
     # A simple shape check; a real "does this inbox exist" check needs a confirmation email.
     email: str = Field(max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     # 10+ characters: length beats complexity rules. bcrypt only reads the first 72 bytes.
