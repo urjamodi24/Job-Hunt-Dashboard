@@ -52,11 +52,11 @@ No deploy in this step.
 
 ## Step 2: Auth (login and private data)
 
-- [ ] Users table; bcrypt password hashing
-- [ ] 15-minute access JWT + opaque refresh tokens stored hashed, rotated on each refresh, reuse revokes the token family
-- [ ] `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`
-- [ ] Replace the user-1 stub; test that user B gets 404 on user A's application
-- [ ] React login page and protected routes; refresh token in an httpOnly cookie
+- [x] Users table; bcrypt password hashing
+- [x] 15-minute access JWT + opaque refresh tokens stored hashed, rotated on each refresh, reuse revokes the token family
+- [x] `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`
+- [x] Replace the user-1 stub; test that user B gets 404 on user A's application
+- [x] React login page and protected routes; refresh token in an httpOnly cookie
 - [ ] CORS explicit allow-list (dashboard + extension origin), never `*`
 - [ ] DEPLOY
 

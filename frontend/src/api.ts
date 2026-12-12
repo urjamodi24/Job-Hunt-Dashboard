@@ -74,16 +74,49 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let res: Response;
+// ---------- Auth state ----------
+// The access token lives only in this variable (memory), never in localStorage, so a
+// malicious script can't read it from storage. A page reload loses it; the app then asks
+// /auth/refresh for a new one using the httpOnly cookie, which JavaScript can't see at all.
+let accessToken: string | null = null;
+let onAuthLost: () => void = () => {};
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+// AuthProvider registers this, so a failed refresh anywhere sends the user to /login.
+export function setOnAuthLost(fn: () => void) {
+  onAuthLost = fn;
+}
+
+export interface User {
+  id: number;
+  email: string;
+  created_at: string;
+}
+export interface TokenOut {
+  access_token: string;
+  expires_in: number;
+  user: User;
+}
+
+async function send(path: string, init: RequestInit): Promise<Response> {
   try {
-    res = await fetch(BASE + path, {
+    return await fetch(BASE + path, {
       ...init,
-      headers: { "Content-Type": "application/json", ...init.headers },
+      credentials: "include", // send/receive the refresh cookie
+      headers: {
+        "Content-Type": "application/json",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...init.headers,
+      },
     });
   } catch {
     throw new ApiError(0, "network", "Can't reach the API. Is the backend running?");
   }
+}
+
+async function parse<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -93,10 +126,64 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+// One refresh at a time. Refresh tokens work only once, so if three requests hit 401
+// together and each called /refresh, the 2nd and 3rd would look like token theft and the
+// server would end the session. Sharing one promise makes them all wait for the same call.
+let refreshing: Promise<TokenOut | null> | null = null;
+
+export function refreshSession(): Promise<TokenOut | null> {
+  refreshing ??= (async () => {
+    try {
+      const out = await parse<TokenOut>(await send("/auth/refresh", { method: "POST" }));
+      setAccessToken(out.access_token);
+      return out;
+    } catch {
+      setAccessToken(null);
+      return null;
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res = await send(path, init);
+  // Access token expired (or missing after a reload)? Refresh once and replay the request.
+  if (res.status === 401 && !path.startsWith("/auth/")) {
+    if (await refreshSession()) {
+      res = await send(path, init);
+    } else {
+      onAuthLost();
+    }
+  }
+  return parse<T>(res);
+}
+
 const json = (method: string, data: unknown): RequestInit => ({
   method,
   body: JSON.stringify(data),
 });
+
+export const authApi = {
+  register: async (email: string, password: string) => {
+    const out = await request<TokenOut>("/auth/register", json("POST", { email, password }));
+    setAccessToken(out.access_token);
+    return out.user;
+  },
+  login: async (email: string, password: string) => {
+    const out = await request<TokenOut>("/auth/login", json("POST", { email, password }));
+    setAccessToken(out.access_token);
+    return out.user;
+  },
+  logout: async () => {
+    try {
+      await request<void>("/auth/logout", { method: "POST" });
+    } finally {
+      setAccessToken(null); // forget the token even if the network call failed
+    }
+  },
+};
 
 export const api = {
   list: (params: { status?: string; q?: string; page?: number; size?: number }) => {
