@@ -29,8 +29,8 @@ Then build:
 - [x] FastAPI skeleton with `/healthz` (no dependencies)
 - [x] pytest + pytest-asyncio + httpx, and ruff for linting; first test for `/healthz`
 - [x] Alembic with the async template (`alembic init -t async`); replaces `db/init/schema.sql`
-- [ ] GitHub Actions `ci.yml`: ruff, pytest against a `mysql:8.4` service, `alembic upgrade head`
-- [ ] Pushed to GitHub with a green CI check, `.env` not committed
+- [x] GitHub Actions `ci.yml`: ruff, pytest against a `mysql:8.4` service, `alembic upgrade head`
+- [x] Pushed to GitHub with a green CI check, `.env` not committed
 - [ ] Answer the Step 0 questions
 
 No deploy in this step.
@@ -47,7 +47,7 @@ No deploy in this step.
 - [x] `/readyz` runs `SELECT 1` with a 1 s timeout
 - [x] React (Vite) list page with a status filter, including "Saved"
 - [x] Tests for CRUD, transitions and the saved rule
-- [ ] Multi-stage Dockerfile, built in CI
+- [x] Multi-stage Dockerfile, built in CI
 - [ ] DEPLOY: API image + managed MySQL + frontend
 
 ## Step 2: Auth (login and private data)
