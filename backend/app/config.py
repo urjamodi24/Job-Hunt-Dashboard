@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     # different domains in production need "none" (which also requires cookie_secure=True).
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
+    # --- Observability and limits (Step 5) ---
+    # Sentry error tracking turns on only when a DSN is set. Blank = off (local, CI, tests).
+    sentry_dsn: str = ""
+    log_level: str = "INFO"
+    # Off only for local load tests that measure raw speed (see loadtest/README.md).
+    rate_limit_enabled: bool = True
+
     # --- Chaos testing (Step 4) ---
     # Fraction (0 to 1) of extension saves that fail on purpose: half get a 503 before
     # saving, half are saved and then answered with a 503 (a "lost response"). 0 = off.

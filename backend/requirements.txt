@@ -11,3 +11,9 @@ alembic
 # Step 2: password hashing and signed access tokens.
 bcrypt
 pyjwt
+# Step 5: JSON logs with request ids, error tracking, metrics, rate limits.
+structlog
+asgi-correlation-id
+sentry-sdk
+prometheus-fastapi-instrumentator
+slowapi

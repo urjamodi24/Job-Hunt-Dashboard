@@ -22,4 +22,5 @@ USER appuser
 
 EXPOSE 8000
 # Bring the schema up to date, then start the API. Hosts like Render/Railway/Fly set $PORT.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+# --no-access-log: the app logs each request itself as JSON, with request_id and duration.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --no-access-log"]

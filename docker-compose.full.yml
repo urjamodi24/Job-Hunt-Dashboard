@@ -1,0 +1,25 @@
+# The API in Docker next to MySQL. Use it together with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
+# The base file defines `db`; this one adds `api`. Inside the Compose network the
+# database's host name is "db" (not 127.0.0.1, which would be the API container itself).
+services:
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy # wait until MySQL answers pings, not just "started"
+    environment:
+      DATABASE_URL: mysql+aiomysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      APP_ENV: docker
+      COOKIE_SECURE: "false"
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    ports:
+      # API_PORT lets this run next to a local `uvicorn --reload` that already uses 8000.
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped

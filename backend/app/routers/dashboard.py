@@ -1,4 +1,5 @@
 # /api/v1/dashboard: one call that fills the whole "Today" page.
+import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -6,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import get_current_user_id
+from app.metrics import DASHBOARD_QUERY_SECONDS
 from app.schemas.dashboard import Dashboard
 from app.services.dashboard import build_dashboard
 
@@ -19,4 +21,7 @@ async def dashboard(
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(get_current_user_id),
 ) -> Dashboard:
-    return await build_dashboard(session, user_id, range_)
+    start = time.perf_counter()
+    result = await build_dashboard(session, user_id, range_)
+    DASHBOARD_QUERY_SECONDS.labels(range=range_).observe(time.perf_counter() - start)
+    return result

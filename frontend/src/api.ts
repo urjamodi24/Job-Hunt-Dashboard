@@ -112,6 +112,9 @@ async function send(path: string, init: RequestInit): Promise<Response> {
       credentials: "include", // send/receive the refresh cookie
       headers: {
         "Content-Type": "application/json",
+        // A fresh id per request. The API logs it and sends it back, so an error the user
+        // reports can be matched to one log line.
+        "X-Request-ID": crypto.randomUUID(),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...init.headers,
       },
@@ -126,6 +129,11 @@ async function parse<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const err = body?.error ?? {};
+    if (res.status === 429) {
+      // Rate limited: say when to try again instead of showing a raw error.
+      const wait = Number(res.headers.get("Retry-After")) || 60;
+      throw new ApiError(429, "rate_limited", `Too many requests. Please try again in ${wait} s.`);
+    }
     throw new ApiError(res.status, err.code ?? "unknown", err.message ?? res.statusText);
   }
   return body as T;

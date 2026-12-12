@@ -4,7 +4,7 @@
 import uuid
 from datetime import timedelta
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,7 @@ from app.db import get_session
 from app.deps import get_current_user_id
 from app.errors import ApiError
 from app.models import RefreshToken, User, utcnow
+from app.ratelimit import LOGINS_PER_IP, limiter
 from app.schemas.auth import Credentials, TokenOut, UserOut
 from app.security import (
     create_access_token,
@@ -151,8 +152,12 @@ async def register(
 
 
 @router.post("/login", response_model=TokenOut)
+@limiter.limit(LOGINS_PER_IP)
 async def login(
-    body: Credentials, response: Response, session: AsyncSession = Depends(get_session)
+    request: Request,
+    body: Credentials,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
 ) -> TokenOut:
     user = await authenticate(session, body)
     return await _issue_tokens(session, response, user)

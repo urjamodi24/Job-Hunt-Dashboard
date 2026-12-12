@@ -14,6 +14,7 @@ from sqlalchemy.pool import NullPool
 from app.config import settings
 from app.db import get_session
 from app.main import app
+from app.ratelimit import limiter
 
 TEST_URL = settings.test_database_url
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -59,6 +60,7 @@ async def anon(sm: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncClien
 
     # Swap the real DB session for the test one; the app code doesn't know the difference.
     app.dependency_overrides[get_session] = test_session
+    limiter.reset()  # rate-limit counters start at zero in every test
     # ASGITransport calls the app in-process: no server, no network.
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c

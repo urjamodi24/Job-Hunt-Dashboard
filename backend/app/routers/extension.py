@@ -6,7 +6,7 @@ import json
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -15,7 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.deps import get_current_user_id
 from app.errors import ApiError
+from app.metrics import EXTENSION_SAVES
 from app.models import Application, IdempotencyKey, Platform, Status, utcnow
+from app.ratelimit import LOGINS_PER_IP, SAVES_PER_USER, limiter, user_or_ip
 from app.routers.auth import (
     authenticate,
     consume_refresh_token,
@@ -48,7 +50,9 @@ async def _save_once(
     if stored is not None:
         if stored.request_hash != digest:
             # Same key, different job: a client bug. Replaying would return the wrong job.
+            EXTENSION_SAVES.labels(result="key_reused").inc()
             raise ApiError(422, "idempotency_key_reused", "This key was used for another job")
+        EXTENSION_SAVES.labels(result="replayed").inc()
         return JSONResponse(
             json.loads(stored.response_json),
             status_code=stored.status_code,
@@ -94,6 +98,7 @@ async def _save_once(
     )
     # One commit: the application (or its upgrade) and the key are saved together or not at all.
     await session.commit()
+    EXTENSION_SAVES.labels(result="created" if code == 201 else "existing").inc()
     return JSONResponse(body, status_code=code)
 
 
@@ -103,7 +108,9 @@ async def _save_once(
     status_code=201,
     responses={200: {"description": "Already saved: the existing application"}},
 )
+@limiter.limit(SAVES_PER_USER, key_func=user_or_ip)
 async def save_from_extension(
+    request: Request,  # slowapi reads the caller from it
     body: ExtensionSave,
     idempotency_key: str = Header(alias="Idempotency-Key"),
     session: AsyncSession = Depends(get_session),
@@ -123,13 +130,15 @@ async def save_from_extension(
             # Either way, roll back and look again; the other request's rows are now visible.
             await session.rollback()
             if attempt == ATTEMPTS - 1:
+                EXTENSION_SAVES.labels(result="conflict").inc()
                 raise ApiError(409, "save_conflict", "Please try again") from exc
     raise AssertionError("unreachable")
 
 
 @router.post("/auth/login", response_model=ExtensionTokens)
+@limiter.limit(LOGINS_PER_IP)
 async def extension_login(
-    body: Credentials, session: AsyncSession = Depends(get_session)
+    request: Request, body: Credentials, session: AsyncSession = Depends(get_session)
 ) -> ExtensionTokens:
     user = await authenticate(session, body)
     raw = await store_refresh_token(session, user, None)

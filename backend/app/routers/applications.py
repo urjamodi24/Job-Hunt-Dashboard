@@ -2,7 +2,7 @@
 # Every query filters by user_id, so one user can never read or change another's rows.
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +12,7 @@ from app.db import get_session
 from app.deps import get_current_user_id
 from app.errors import ApiError
 from app.models import Application, InterviewRound, Status, utcnow
+from app.ratelimit import SAVES_PER_USER, limiter, user_or_ip
 from app.schemas.application import (
     ApplicationCreate,
     ApplicationDetail,
@@ -83,7 +84,9 @@ async def list_applications(
 
 
 @router.post("", response_model=ApplicationOut, status_code=201)
+@limiter.limit(SAVES_PER_USER, key_func=user_or_ip)
 async def create_application(
+    request: Request,  # slowapi reads the caller from it
     body: ApplicationCreate,
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(get_current_user_id),

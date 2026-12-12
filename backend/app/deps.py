@@ -1,6 +1,6 @@
 # Shared FastAPI dependencies.
 import jwt
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.errors import ApiError
@@ -11,6 +11,7 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 async def get_current_user_id(
+    request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> int:
     # Step 2: read "Authorization: Bearer <access token>" instead of the old user-1 stub.
@@ -18,9 +19,11 @@ async def get_current_user_id(
     if creds is None:
         raise ApiError(401, "not_authenticated", "Please sign in")
     try:
-        return decode_access_token(creds.credentials)
+        user_id = decode_access_token(creds.credentials)
     except jwt.ExpiredSignatureError as exc:
         # A distinct code tells the frontend "refresh and retry", not "log in again".
         raise ApiError(401, "token_expired", "Your session expired") from exc
     except jwt.PyJWTError as exc:
         raise ApiError(401, "invalid_token", "Please sign in again") from exc
+    request.state.user_id = user_id  # for the request log line (app/observability.py)
+    return user_id
