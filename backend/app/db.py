@@ -1,6 +1,9 @@
 # Database engine and per-request sessions.
+import ssl
 from collections.abc import AsyncIterator
+from typing import Any
 
+import certifi
 from fastapi import Request
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -10,10 +13,20 @@ from sqlalchemy.ext.asyncio import (
 )
 
 
-def make_engine(url: str) -> AsyncEngine:
+def connect_args(use_ssl: bool) -> dict[str, Any]:
+    # Hosted MySQL (TiDB Cloud) only accepts TLS. aiomysql takes an SSLContext; certifi's CA
+    # bundle works the same on Windows, Linux and inside Docker. Local Docker MySQL: no TLS.
+    if not use_ssl:
+        return {}
+    return {"ssl": ssl.create_default_context(cafile=certifi.where())}
+
+
+def make_engine(url: str, use_ssl: bool = False) -> AsyncEngine:
     # pool_pre_ping: test a pooled connection before using it, so a dropped one is replaced.
     # pool_recycle: close connections older than 280 s, before managed MySQL's idle timeout.
-    return create_async_engine(url, pool_pre_ping=True, pool_recycle=280)
+    return create_async_engine(
+        url, pool_pre_ping=True, pool_recycle=280, connect_args=connect_args(use_ssl)
+    )
 
 
 def make_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

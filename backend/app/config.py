@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     database_url: str
     # Separate database for pytest, so tests never wipe your real data.
     test_database_url: str | None = None
+    # True for hosted databases that require TLS (TiDB Cloud). Local Docker MySQL: False.
+    db_ssl: bool = False
     # Optional, with a default: "development" or "production".
     app_env: str = "development"
     # Comma-separated list of browser origins allowed to call the API (the Vite dev server).

@@ -14,7 +14,7 @@ from app.routers import applications, auth, dashboard, health
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # One engine (connection pool) for the whole process, created at startup...
-    engine = make_engine(settings.database_url)
+    engine = make_engine(settings.database_url, settings.db_ssl)
     app.state.sessionmaker = make_sessionmaker(engine)
     yield
     # ...and closed cleanly at shutdown, so MySQL isn't left with dangling connections.

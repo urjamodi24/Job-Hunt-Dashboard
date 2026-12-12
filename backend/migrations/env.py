@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.config import settings
+from app.db import connect_args
 from app.models import Base
 
 config = context.config
@@ -47,6 +48,8 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        # Same TLS setting as the app (DB_SSL=true for TiDB Cloud).
+        connect_args=connect_args(settings.db_ssl),
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)

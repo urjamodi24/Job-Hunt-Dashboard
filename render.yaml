@@ -1,0 +1,27 @@
+# Render Blueprint: the FastAPI API as a Docker web service (free plan).
+# Render sets $PORT; the Dockerfile runs `alembic upgrade head` and then uvicorn on it.
+services:
+  - type: web
+    name: jobhunt-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    # /healthz never touches the DB, so a slow database doesn't make Render restart the app.
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # sync: false = Render asks you for the value; it never lives in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DB_SSL
+        value: "true"

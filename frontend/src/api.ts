@@ -1,7 +1,12 @@
 // Small fetch wrapper: one place for the base URL, JSON headers and error handling.
 // Every page calls these functions instead of fetch() directly.
 
-const BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:8000") + "/api/v1";
+// Dev: the API on localhost:8000. Production: "" means same-origin /api/v1, which Vercel
+// forwards to Render (vercel.json). The browser then only talks to one domain, so the
+// refresh cookie is first-party and isn't blocked as a third-party cookie.
+const BASE =
+  (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "")) +
+  "/api/v1";
 
 export const STATUSES = [
   "saved",
