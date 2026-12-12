@@ -1,0 +1,52 @@
+/* Design tokens: every colour, font and radius in the app comes from here.
+   Change a value once and the whole UI follows. Light theme only (no dark mode). */
+:root {
+  /* Surfaces and text */
+  --bg: #fafaf7;
+  --surface: #fefefb;
+  --surface-2: #f3f2ec;
+  --ink: #1a1a18;
+  --ink-muted: #6b6b63;
+  --border: #e6e4dc;
+  --border-strong: #d3d1c7;
+
+  /* Accent (buttons, links, focus) */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-ink: #fafaf7;
+  --accent-tint: #eef0fd;
+
+  /* Status colours: -dot (small marker), -ink (text), -tint (pill background) */
+  --status-saved-dot: #94a3b8;
+  --status-saved-ink: #475569;
+  --status-saved-tint: #f1f5f9;
+  --status-applied-dot: #3b82f6;
+  --status-applied-ink: #1d4ed8;
+  --status-applied-tint: #eff6ff;
+  --status-screening-dot: #14b8a6;
+  --status-screening-ink: #0f766e;
+  --status-screening-tint: #f0fdfa;
+  --status-interview-dot: #f59e0b;
+  --status-interview-ink: #92400e;
+  --status-interview-tint: #fffbeb;
+  --status-offer-dot: #10b981;
+  --status-offer-ink: #047857;
+  --status-offer-tint: #ecfdf5;
+  --status-rejected-dot: #ef4444;
+  --status-rejected-ink: #b91c1c;
+  --status-rejected-tint: #fef2f2;
+  /* "closed" covers not_applied and withdrawn */
+  --status-closed-dot: #a8a29e;
+  --status-closed-ink: #57534e;
+  --status-closed-tint: #f5f5f4;
+
+  /* Type */
+  --font-heading: "Fraunces", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-numbers: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Corner radius */
+  --corner-sm: 8px;
+  --corner-md: 12px;
+  --corner-pill: 999px;
+}
