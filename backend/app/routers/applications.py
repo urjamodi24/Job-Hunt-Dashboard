@@ -1,7 +1,9 @@
 # /api/v1/applications: CRUD, status transitions and interview rounds.
 # Every query filters by user_id, so one user can never read or change another's rows.
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -20,6 +22,7 @@ from app.schemas.application import (
     RoundOut,
     TransitionIn,
 )
+from app.services.dashboard import FOLLOW_UP_AFTER_DAYS
 from app.services.transitions import ALLOWED, apply_transition, record_change
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -154,6 +157,30 @@ async def transition_application(
     app = await _get_owned(session, app_id, user_id, lock=True)
     await apply_transition(session, app, body.to_status, body.reason)
     await session.commit()  # status update + history row commit together
+    return app
+
+
+@router.post("/{app_id}/follow-up", response_model=ApplicationOut)
+async def snooze_follow_up(
+    app_id: int,
+    session: AsyncSession = Depends(get_session),
+    user_id: int = Depends(get_current_user_id),
+) -> Application:
+    """The "Follow up" button: you nudged them, so remind me again in 7 days."""
+    app = await _get_owned(session, app_id, user_id)
+    # A Core UPDATE that writes only follow_up_on. Keeping updated_at as it is means a
+    # reminder doesn't count as an edit, so the list's "recently changed" order stays put.
+    await session.execute(
+        update(Application)
+        .where(Application.id == app_id, Application.user_id == user_id)
+        .values(
+            follow_up_on=utcnow().date() + timedelta(days=FOLLOW_UP_AFTER_DAYS),
+            updated_at=Application.updated_at,
+        )
+        .execution_options(synchronize_session=False)
+    )
+    await session.commit()
+    await session.refresh(app)  # re-read: the object in memory still has the old value
     return app
 
 

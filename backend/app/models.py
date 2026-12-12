@@ -82,6 +82,9 @@ class Application(Base):
         Index("ix_app_user_status_updated", "user_id", "status", "updated_at"),
         # For the Step 3 "follow up today" card.
         Index("ix_app_user_follow_up", "user_id", "follow_up_on"),
+        # Step 3 dashboard: WHERE user_id = ? AND applied_at >= ? becomes one range scan.
+        # See docs/perf/dashboard-explain.md for the measured before/after.
+        Index("ix_app_user_applied", "user_id", "applied_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

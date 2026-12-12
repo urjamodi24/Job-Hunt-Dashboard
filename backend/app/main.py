@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db import make_engine, make_sessionmaker
 from app.errors import register_error_handlers
-from app.routers import applications, auth, health
+from app.routers import applications, auth, dashboard, health
 
 
 @asynccontextmanager
@@ -40,3 +40,4 @@ app.include_router(health.router)
 # /api/v1: a version prefix lets a future v2 change shapes without breaking the extension.
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(applications.router, prefix="/api/v1")
+app.include_router(dashboard.router, prefix="/api/v1")
