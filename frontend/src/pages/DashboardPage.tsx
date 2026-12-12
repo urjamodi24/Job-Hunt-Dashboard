@@ -9,6 +9,7 @@ import { AppliedChart } from "../components/dashboard/AppliedChart";
 import { Card } from "../components/dashboard/Card";
 import { FollowUpList } from "../components/dashboard/FollowUpList";
 import { FunnelBars } from "../components/dashboard/FunnelBars";
+import { HabitsStrip } from "../components/dashboard/HabitsStrip";
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -91,6 +92,8 @@ export function DashboardPage() {
           </button>
         </section>
       )}
+
+      <HabitsStrip />
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {[

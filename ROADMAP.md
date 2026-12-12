@@ -104,11 +104,11 @@ No deploy in this step.
 
 Habits and the daily checklist are one feature on the habits and habit_logs tables.
 
-- [ ] Habits (tasks) with `time_estimate` and `sort_order`; habit_logs with unique `(habit_id, log_date)`
-- [ ] Weekly grid page: task, time, "done (of 7)", Mon to Sun checkboxes; `GET /checklist/week`
-- [ ] Seed your tasks: DSA 2 problems, this week's topic, apply to 5 to 10 jobs, ask 2 people for referrals, speak out loud, revise yesterday's notes
-- [ ] Streaks in SQL (gaps-and-islands with `ROW_NUMBER()`); decide the timezone of "today"
-- [ ] Daily reminder via the extension's `chrome.alarms` (no email reminder)
+- [x] Habits (tasks) with `time_estimate` and `sort_order`; habit_logs with unique `(habit_id, log_date)`
+- [x] Weekly grid page: task, time, "done (of 7)", Mon to Sun checkboxes; `GET /checklist/week`
+- [x] Seed your tasks: DSA 2 problems, this week's topic, apply to 5 to 10 jobs, ask 2 people for referrals, speak out loud, revise yesterday's notes (one "Add the 6 suggested tasks" button)
+- [x] Streaks in SQL (gaps-and-islands with `ROW_NUMBER()`); decide the timezone of "today" (per user, default Asia/Kolkata)
+- [ ] Daily reminder via the extension's `chrome.alarms` (no email reminder) (built, default 8 PM; needs a check in Chrome)
 - [ ] DEPLOY
 
 ## Step 8: AI resume matcher (after LeetCode prep is on track)

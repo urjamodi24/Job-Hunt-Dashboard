@@ -5,6 +5,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { ApplicationDetailPage } from "./pages/ApplicationDetailPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { AuthPage } from "./pages/AuthPage";
+import { HabitsPage } from "./pages/HabitsPage";
 
 // Lazy: the chart library (Recharts) is big, so it only downloads when Today is opened.
 const DashboardPage = lazy(() =>
@@ -30,6 +31,7 @@ export default function App() {
           />
           <Route path="/applications" element={<ApplicationsPage />} />
           <Route path="/applications/:id" element={<ApplicationDetailPage />} />
+          <Route path="/habits" element={<HabitsPage />} />
         </Route>
         <Route path="*" element={<p className="p-10">Page not found.</p>} />
       </Routes>

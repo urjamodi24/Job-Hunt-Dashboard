@@ -38,6 +38,8 @@ async def sm() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     engine = create_async_engine(TEST_URL, poolclass=NullPool)
     async with engine.begin() as conn:
         for table in (
+            "habit_logs",
+            "habits",
             "idempotency_keys",
             "refresh_tokens",
             "interview_rounds",

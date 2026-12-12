@@ -97,6 +97,7 @@ export function setOnAuthLost(fn: () => void) {
 export interface User {
   id: number;
   email: string;
+  timezone: string; // IANA name; decides when "today" starts for the checklist
   created_at: string;
 }
 export interface TokenOut {
@@ -217,6 +218,48 @@ export const api = {
     request<Application>(`/applications/${id}/follow-up`, { method: "POST" }),
   dashboard: (range: DashboardRange) => request<Dashboard>(`/dashboard?range=${range}`),
 };
+
+// ---------- Daily checklist (Step 7) ----------
+export interface Habit {
+  id: number;
+  name: string;
+  time_estimate: number | null; // minutes
+  sort_order: number;
+  active: boolean;
+}
+export interface WeekRow extends Habit {
+  days: boolean[]; // Monday to Sunday
+  done_count: number;
+  current_streak: number;
+  best_streak: number;
+}
+export interface Week {
+  start: string; // Monday, YYYY-MM-DD
+  days: string[];
+  today: string; // in the user's time zone
+  timezone: string;
+  habits: WeekRow[];
+}
+
+export const habitsApi = {
+  week: (start?: string) => request<Week>(`/checklist/week${start ? `?start=${start}` : ""}`),
+  create: (name: string, time_estimate: number | null) =>
+    request<Habit>("/habits", json("POST", { name, time_estimate })),
+  presets: () => request<Habit[]>("/habits/presets", { method: "POST" }),
+  update: (id: number, data: Partial<Pick<Habit, "name" | "time_estimate" | "active">>) =>
+    request<Habit>(`/habits/${id}`, json("PATCH", data)),
+  // PUT is idempotent: a double click or a retry leaves the same state.
+  setLog: (id: number, day: string, done: boolean) =>
+    request<{ done: boolean }>(`/habits/${id}/logs/${day}`, json("PUT", { done })),
+  setTimezone: (timezone: string) => request<User>("/auth/me", json("PATCH", { timezone })),
+};
+
+// "2026-12-07" + n days, without time-zone surprises (dates only, computed in UTC).
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
 
 export const RANGES = ["7d", "30d", "90d"] as const;
 export type DashboardRange = (typeof RANGES)[number];

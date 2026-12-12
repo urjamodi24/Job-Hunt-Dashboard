@@ -55,6 +55,8 @@
     <form id="settings">
       <label>API URL <input name="apiBase" type="url" required /></label>
       <label>Dashboard URL <input name="appUrl" type="url" required /></label>
+      <label class="inline"><input name="reminderEnabled" type="checkbox" /> Daily checklist reminder</label>
+      <label>Remind me at <input name="reminderTime" type="time" required /></label>
       <button class="primary" type="submit">Save settings</button>
       <button id="sign-out" class="secondary" type="button">Sign out</button>
     </form>

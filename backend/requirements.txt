@@ -17,3 +17,5 @@ asgi-correlation-id
 sentry-sdk
 prometheus-fastapi-instrumentator
 slowapi
+# Step 7: IANA time zones (Windows and slim Docker images don't ship them).
+tzdata

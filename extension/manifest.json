@@ -3,26 +3,59 @@
   "name": "Job Hunt Dashboard",
   "version": "0.1.0",
   "description": "Save LinkedIn and Naukri jobs to your Job Hunt Dashboard, even when offline.",
-  "action": { "default_popup": "popup.html", "default_title": "Job Hunt Dashboard" },
-  "background": { "service_worker": "background.js" },
-  "permissions": ["storage", "alarms", "activeTab", "notifications"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Job Hunt Dashboard",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "activeTab",
+    "notifications"
+  ],
   "host_permissions": [
     "http://localhost:8000/*",
     "http://127.0.0.1:8000/*",
     "https://*.onrender.com/*"
   ],
-  "optional_host_permissions": ["https://*/*"],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://*.linkedin.com/*", "https://www.naukri.com/*"],
-      "js": ["lib/urls.js", "lib/detect.js", "sites/linkedin.js", "sites/naukri.js", "content.js"],
+      "matches": [
+        "https://*.linkedin.com/*",
+        "https://www.naukri.com/*"
+      ],
+      "js": [
+        "lib/urls.js",
+        "lib/detect.js",
+        "sites/linkedin.js",
+        "sites/naukri.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
   "commands": {
     "save-job": {
-      "suggested_key": { "default": "Ctrl+Shift+S", "mac": "Command+Shift+S" },
+      "suggested_key": {
+        "default": "Ctrl+Shift+S",
+        "mac": "Command+Shift+S"
+      },
       "description": "Save the job on this page"
     }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   }
 }

@@ -85,6 +85,8 @@ $("gear").addEventListener("click", () => {
   const f = $("settings");
   f.apiBase.value = state.apiBase;
   f.appUrl.value = state.appUrl;
+  f.reminderEnabled.checked = state.reminderEnabled;
+  f.reminderTime.value = state.reminderTime;
   $("sign-out").hidden = !state.signedIn;
   show("v-settings");
 });
@@ -98,7 +100,9 @@ $("settings").addEventListener("submit", async (e) => {
   if (!(await chrome.permissions.contains({ origins: [origin] }))) {
     if (!(await chrome.permissions.request({ origins: [origin] }))) return;
   }
-  await send({ type: "setSettings", apiBase, appUrl });
+  const reminderEnabled = e.target.reminderEnabled.checked;
+  const reminderTime = e.target.reminderTime.value || "20:00";
+  await send({ type: "setSettings", apiBase, appUrl, reminderEnabled, reminderTime });
   render();
 });
 

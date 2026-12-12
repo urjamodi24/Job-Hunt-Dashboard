@@ -22,7 +22,7 @@ from production.
 - **Load test (k6, 50 users, 2 min):** adding jobs p95 377 ms at 42 req/s with 0 errors.
   The dashboard on a 10k-row account reached p95 1.06 s at 36 req/s, which misses the
   500 ms goal; the write-up says why and what to fix ([details](docs/perf/k6-local.md)).
-- **137 backend tests (95% coverage) + 30 extension tests**, run in CI against a real
+- **147 backend tests + 35 extension tests**, run in CI against a real
   MySQL 8.4.
 
 ## Architecture
@@ -138,7 +138,7 @@ All routes are under `/api/v1` except the probes and `/metrics`. Errors are alwa
 |---|---|---|
 | POST | `/auth/register`, `/auth/login` | Create an account or sign in. Returns an access token and sets the refresh cookie (login: 10/min per IP) |
 | POST | `/auth/refresh`, `/auth/logout` | Rotate the refresh cookie / end the login |
-| GET | `/auth/me` | The signed-in user |
+| GET, PATCH | `/auth/me` | The signed-in user / change the time zone used for "today" |
 | GET, POST | `/applications` | List (filter, search, pages) / create (60/min per user) |
 | GET, PATCH, DELETE | `/applications/{id}` | Detail with rounds and history / edit / delete |
 | POST | `/applications/{id}/transitions` | Move status (409 if not allowed) |
@@ -147,6 +147,11 @@ All routes are under `/api/v1` except the probes and `/metrics`. Errors are alwa
 | GET | `/dashboard?range=7d\|30d\|90d` | KPIs, chart, funnel, platforms, follow-ups |
 | POST | `/extension/applications` | Idempotent save (`Idempotency-Key` header required) |
 | POST | `/extension/auth/login`, `/refresh`, `/logout` | Token login for the extension (refresh token in JSON) |
+| GET, POST | `/habits` | Daily checklist tasks / add one |
+| POST | `/habits/presets` | Add the 6 suggested tasks (only when the user clicks) |
+| PATCH | `/habits/{id}` | Rename, re-time, reorder or archive |
+| PUT | `/habits/{id}/logs/{date}` | Tick or untick a day (idempotent) |
+| GET | `/checklist/week?start=` | Monday-to-Sunday grid with "done (of 7)" and streaks (gaps-and-islands SQL) |
 | GET | `/healthz`, `/readyz`, `/metrics` | Liveness, readiness (DB check), Prometheus |
 
 ## What I'd do next
@@ -156,7 +161,7 @@ All routes are under `/api/v1` except the probes and `/metrics`. Errors are alwa
 - Move rate limits and idempotency-key cleanup to Redis and a scheduled job, once there is
   more than one instance.
 - Coverage badge, and end-to-end tests of the extension in a real Chrome (Playwright).
-- Daily checklist with streaks (Step 7) and the AI resume matcher (Step 8).
+- The AI resume matcher (Step 8).
 
 ## Screenshots
 

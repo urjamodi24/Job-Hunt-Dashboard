@@ -16,7 +16,7 @@ from app.db import make_engine, make_sessionmaker
 from app.errors import register_error_handlers
 from app.observability import configure_logging, log_requests
 from app.ratelimit import limiter, rate_limited
-from app.routers import applications, auth, dashboard, extension, health
+from app.routers import applications, auth, dashboard, extension, habits, health
 from app.services.idempotency import purge_expired
 
 configure_logging(settings.log_level)
@@ -66,6 +66,7 @@ app = FastAPI(
         {"name": "applications", "description": "Job applications, status moves, interview rounds"},
         {"name": "dashboard", "description": "Everything the Today page needs, in one call"},
         {"name": "extension", "description": "Idempotent saves and token login for the extension"},
+        {"name": "habits", "description": "Daily checklist: habits, ticks, weekly grid, streaks"},
         {"name": "health", "description": "Liveness and readiness probes"},
     ],
     lifespan=lifespan,
@@ -127,3 +128,4 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(applications.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(extension.router, prefix="/api/v1")
+app.include_router(habits.router, prefix="/api/v1")

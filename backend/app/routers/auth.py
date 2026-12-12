@@ -15,7 +15,7 @@ from app.deps import get_current_user_id
 from app.errors import ApiError
 from app.models import RefreshToken, User, utcnow
 from app.ratelimit import LOGINS_PER_IP, limiter
-from app.schemas.auth import Credentials, TokenOut, UserOut
+from app.schemas.auth import Credentials, SettingsIn, TokenOut, UserOut
 from app.schemas.errors import RATE_LIMITED, err
 from app.security import (
     create_access_token,
@@ -212,4 +212,19 @@ async def me(
     user = await session.get(User, user_id)
     if user is None:  # account deleted after the token was issued
         raise ApiError(401, "invalid_token", "Please sign in again")
+    return user
+
+
+@router.patch("/me", response_model=UserOut)
+async def update_me(
+    body: SettingsIn,
+    user_id: int = Depends(get_current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    """Change settings. Today that's the time zone used for the daily checklist."""
+    user = await session.get(User, user_id)
+    if user is None:
+        raise ApiError(401, "invalid_token", "Please sign in again")
+    user.timezone = body.timezone
+    await session.commit()
     return user

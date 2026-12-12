@@ -1,5 +1,5 @@
 // Service worker: tokens, the API, and the outbox that makes saves survive being offline.
-importScripts("lib/urls.js", "lib/backoff.js", "lib/outbox.js", "lib/sync.js");
+importScripts("lib/urls.js", "lib/backoff.js", "lib/outbox.js", "lib/sync.js", "lib/reminder.js");
 const OB = self.JH.outbox;
 
 const DEFAULTS = { apiBase: "http://localhost:8000", appUrl: "http://localhost:5173" };
@@ -130,13 +130,62 @@ async function save(job, status) {
   return { result: entry.existed ? "existing" : "saved", entry };
 }
 
-// ---------- Events ----------
+// ---------- Daily checklist reminder (Step 7) ----------
 
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === ALARM) drain();
+const REMINDER = "habit-reminder";
+
+async function scheduleReminder() {
+  const { reminderEnabled = true, reminderTime = self.JH.reminder.DEFAULT_TIME } = await local.get([
+    "reminderEnabled",
+    "reminderTime",
+  ]);
+  await chrome.alarms.clear(REMINDER);
+  // One alarm at a time, re-made after each firing, so the local time stays right across
+  // daylight-saving changes (a 24 h period would drift by an hour).
+  if (reminderEnabled) {
+    await chrome.alarms.create(REMINDER, { when: self.JH.reminder.nextReminderAt(new Date(), reminderTime) });
+  }
+}
+
+async function showReminder() {
+  let message = "Time to tick off today's tasks.";
+  try {
+    const res = await api("/api/v1/checklist/week");
+    if (res.ok) message = self.JH.reminder.reminderText(await res.json()) || message;
+  } catch {
+    // offline: the generic message is fine
+  }
+  await chrome.notifications.create(REMINDER, {
+    type: "basic",
+    iconUrl: "icons/icon-128.png",
+    title: "Daily checklist",
+    message,
+  });
+}
+
+chrome.notifications.onClicked.addListener(async (id) => {
+  if (id !== REMINDER) return;
+  const { appUrl } = await settings();
+  await chrome.tabs.create({ url: `${appUrl}/habits` });
+  chrome.notifications.clear(id);
 });
 
-chrome.runtime.onStartup.addListener(() => drain());
+chrome.runtime.onInstalled.addListener(() => scheduleReminder());
+
+// ---------- Events ----------
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === ALARM) drain();
+  if (alarm.name === REMINDER) {
+    await showReminder();
+    await scheduleReminder(); // tomorrow at the same local time
+  }
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  drain();
+  scheduleReminder();
+});
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "save-job") return;
@@ -151,8 +200,8 @@ chrome.commands.onCommand.addListener(async (command) => {
 
 const handlers = {
   async state() {
-    const [{ refreshToken, user, today = {} }, outbox, s] = await Promise.all([
-      local.get(["refreshToken", "user", "today"]),
+    const [{ refreshToken, user, today = {}, reminderEnabled = true, reminderTime }, outbox, s] = await Promise.all([
+      local.get(["refreshToken", "user", "today", "reminderEnabled", "reminderTime"]),
       loadOutbox(),
       settings(),
     ]);
@@ -163,6 +212,8 @@ const handlers = {
       queued: outbox.items.length,
       dead: outbox.dead.length,
       savedToday: today.date === date ? today.count : 0,
+      reminderEnabled,
+      reminderTime: reminderTime || self.JH.reminder.DEFAULT_TIME,
       ...s,
     };
   },
@@ -205,8 +256,9 @@ const handlers = {
     await drain();
     return { ok: true };
   },
-  async setSettings({ apiBase, appUrl }) {
-    await local.set({ apiBase, appUrl });
+  async setSettings({ apiBase, appUrl, reminderEnabled, reminderTime }) {
+    await local.set({ apiBase, appUrl, reminderEnabled, reminderTime });
+    await scheduleReminder();
     return { ok: true };
   },
 };

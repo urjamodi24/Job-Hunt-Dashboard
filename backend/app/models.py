@@ -4,6 +4,7 @@ from enum import StrEnum
 
 from sqlalchemy import (
     CHAR,
+    Boolean,
     Date,
     DateTime,
     Enum,
@@ -55,6 +56,10 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True)  # stored lowercased
     password_hash: Mapped[str] = mapped_column(String(255))  # bcrypt, never the password
+    # IANA name, e.g. "Asia/Kolkata". Decides when "today" starts for the daily checklist.
+    timezone: Mapped[str] = mapped_column(
+        String(64), default="Asia/Kolkata", server_default="Asia/Kolkata"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -154,3 +159,32 @@ class IdempotencyKey(Base):
     status_code: Mapped[int] = mapped_column(Integer)
     # Indexed so the 24-hour cleanup is a range delete, not a full scan.
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class Habit(Base):
+    # One task on the daily checklist, e.g. "DSA: 2 problems".
+    __tablename__ = "habits"
+    __table_args__ = (Index("ix_habits_user_order", "user_id", "sort_order"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(100))
+    time_estimate: Mapped[int | None] = mapped_column(Integer)  # minutes
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    # Archived habits keep their history (and streaks) but leave the checklist.
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class HabitLog(Base):
+    # One row per habit per day that was ticked (done=True) or explicitly unticked.
+    __tablename__ = "habit_logs"
+    __table_args__ = (
+        # One answer per habit per day: ticking twice updates the row, never adds one.
+        UniqueConstraint("habit_id", "log_date", name="uq_habit_log_day"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    habit_id: Mapped[int] = mapped_column(ForeignKey("habits.id", ondelete="CASCADE"))
+    log_date: Mapped[date] = mapped_column(Date)  # the day in the USER's time zone
+    done: Mapped[bool] = mapped_column(Boolean, default=True)
